@@ -1,76 +1,107 @@
-<p align="center"><img src="AsyncFish.png" width="640" alt="程序员靠在椅子上刷 TikTok，电脑里的 Agent 一边敲代码，一边拍 Bug、处理报错"></p>
-<h1 align="center">AsyncFish · 异步摸鱼</h1>
-<p align="center"><strong>Agent 开工，我摸鱼。Agent 收工，我上班。</strong></p>
+# AsyncFish · 异步摸鱼 ｜ 仅支持 macOS 14 及以上版本
 
-AsyncFish 是一个 macOS 菜单栏工具。向 Codex 发送任务，等 5 秒，如果它还在运行，就弹出一个独立的抖音网页窗口。任务完成或中断，窗口自动关闭。你还在看抖音时，焦点会回到 Codex。如果已经切到其他应用，就不会主动拉你回来。
+<img align="right" src="AsyncFish.png" width="278" alt="程序员躺着刷手机，屏幕里的 Agent 正忙着写代码">
 
-## 运行
+**Agent 开工，我摸鱼。Agent 收工，我上班。**
 
-需要 macOS 14 或更新版本、Google Chrome 和 Codex 桌面端。当前版本在 Apple Silicon 上验证。编译需要 Swift 6，可使用 Xcode 或 Apple 命令行工具。没有第三方包依赖。
+在 Mac 上向 Codex 发送任务。如果 5 秒后任务还在运行，AsyncFish 就打开一个独立的抖音网页窗口。任务结束或中断时，窗口自动关闭。如果你仍在看抖音，焦点会回到 Codex。
+
+## 使用指南
+
+### 1. 打开应用
+
+已有 `AsyncFish.app` 时，双击打开「工时统计」。关闭窗口后，点屏幕顶部菜单栏的小鱼，选择「工时统计」即可回来。
+
+从源码运行需要 **Google Chrome、Codex 桌面端和 Swift 6**。先在 Codex 里运行一次任务，让它创建会话日志。安装 Xcode 或 Apple 命令行工具后，在终端执行以下命令。
 
 ```bash
+git clone https://github.com/zhuhaoran666/AsyncFish.git
+cd AsyncFish
 ./build.sh
 open .build/AsyncFish.app
 ```
 
-启动后看菜单栏的鱼形图标，Dock 中没有常驻窗口。默认启用自动摸鱼，从**下一轮**手动任务开始。点击图标可使用以下功能。
+已在 Apple Silicon 上测试。应用使用本地临时签名，可以把 `.build/AsyncFish.app` 移到「应用程序」。默认不开机自启。
 
-| 菜单 | 行为 |
+### 2. 先试开，再发任务
+
+1. **试开窗口。** 点击右上角「试开抖音 10 秒」。抖音窗口出现后会自动关闭。首次使用可能需要单独登录抖音。
+2. **开始计时。** 左上角可选项目或新建项目，也可以沿用「默认项目」。点击「开始上班」。
+3. **试一次自动开关。** 回到 Codex，发送一个预计超过 5 秒的任务，例如「请在终端等待 15 秒，结束后回复完成」。保持 Codex 在前台，等抖音弹出。任务结束后，窗口会自动关闭。
+4. **结束计时。** 点击「愉快下班」保存班次。在「全部项目」下拉框里选择项目，查看历史和累计时长。
+
+**效果演示** · 用本地测试事件驱动实际应用，动图加速展示开始上班、等待、摸鱼计时、任务结束和下班。动图只录制统计窗口。
+
+<p align="center"><img src="docs/images/shift-demo.gif" width="660" alt="从开始上班到愉快下班，Agent 运行时工作计时暂停，抖音开窗后摸鱼计时增加"></p>
+
+### 3. 看懂工时
+
+<p align="center"><img src="docs/images/menu-clock.png" width="342" alt="菜单栏里的本班计时卡片和摸鱼占比"></p>
+
+| 指标 | 怎么算 |
 | --- | --- |
-| 试开抖音 10 秒 | 不用等 Codex，验证 Chrome 打开和自动退出 |
-| 自动摸鱼 | 关闭时取消开窗并退出专用浏览器。上班期间保留工时统计 |
-| 仅在 Codex 位于前台时打开 | 默认选中。计时结束时你已切走，就跳过这一轮 |
+| 总时长 | 从「开始上班」到「愉快下班」的自然时间，跨天连续计算 |
+| 摸鱼 | 班内专用抖音窗口打开的时间，最小化或切到后台也算。自己另开的抖音页面不算 |
+| 工作 | 班内日志监听正常，且没有已跟踪的 Agent 任务在运行的时间。并行任务全部停止后恢复计时 |
+| 摸鱼占比 | 摸鱼时长 ÷ 总时长 |
+
+工作与摸鱼独立计时。比如上班 60 分钟，Agent 运行了 40 分钟，其中抖音打开了 25 分钟。统计结果是工作 20 分钟、摸鱼 25 分钟，等待开窗等剩余 15 分钟只计入总时长。若 Agent 空闲时手动试开抖音，两项都会增加。
+
+项目是手动选择的统计标签，不会自动绑定代码路径。左上角选择本次上班的项目，右侧筛选统计范围。下图使用示例数据。
+
+<p align="center"><img src="docs/images/work-history.png" width="660" alt="按项目查看累计工时、进行中的班次和历史记录"></p>
+
+### 4. 从菜单栏控制自动开窗
+
+点击 Mac 顶部的小鱼调整设置。**上下班只控制统计。** 下班后也想停止弹窗，请一并关闭「自动摸鱼」。
+
+| 操作 | 效果 |
+| --- | --- |
+| 自动摸鱼 | 默认开启。关闭时取消开窗并退出专用浏览器，班内仍记录工作时间 |
+| 仅在 Codex 位于前台时打开 | 默认选中。延迟结束时已切到其他应用，就跳过本轮 |
 | 开启延迟 | 立即、5、10、30 或 60 秒，从下一轮生效 |
-| 跳过本轮 / 关闭本次抖音 | 取消本轮等待，或提前关掉抖音 |
-| 退出 AsyncFish | 结束监听并退出专用 Chrome 实例 |
+| 跳过本轮 / 关闭本次抖音 | 取消本轮等待，或提前关掉窗口 |
+| 退出 AsyncFish | 结束监听并退出专用 Chrome。未下班的记录会在下次启动时恢复 |
 
-构建产物使用本地临时签名，不会设置开机自启。需要长期使用时，可以把生成的应用移到「应用程序」。
+**没有自动弹出？** 先试开 10 秒，确认 Chrome 可用。检查「自动摸鱼」已勾选，再从 Codex 桌面端手动发起新任务。启动监听前就已开始的任务不会回放。若提示无法读取日志，先在 Codex 里运行一次任务，再点「重新连接 Codex 日志」。
 
-## 上下班和工时统计
+## 设计框架
 
-点击菜单栏的鱼形图标，选择「开始上班」。需要区分项目时，先用「选择项目 → 新建项目…」填写名称。结束时点「愉快下班」，本次记录会保存到「工时统计」，可按项目筛选和查看累计时长。
-
-| 指标 | 计算方式 |
-| --- | --- |
-| 总时长 | 从「开始上班」到「愉快下班」的自然时间，跨天也连续计算 |
-| 摸鱼 | 班内检测到专用抖音窗口打开的时间，最小化或切换到其他应用仍会计时 |
-| 工作 | 班内日志监听正常且没有任何已跟踪任务在运行的时间。并行任务全部结束后才恢复计时 |
-| 摸鱼占比 | 摸鱼时长除以总时长 |
-
-两项计时彼此独立。例如上班 60 分钟，Agent 共运行 40 分钟，其中抖音打开了 25 分钟，其余 15 分钟在等待或看输出。那么工作是 20 分钟，摸鱼是 25 分钟。若在 Agent 停止时使用「试开抖音」，两项会同时增加。
-
-项目名是手动选择的统计标签，不会读取或绑定项目路径。自动摸鱼开关和上下班分别控制。下班后不再计时，如需同时停止自动开窗，请关闭「自动摸鱼」。
-
-记录仅保存在本机 `~/Library/Application Support/AsyncFish/shifts.json`，包含项目名、时间、时长和班次编号。每次状态切换和每 30 秒保存进度。应用重启时会继续未下班的记录，退出期间的时间只计入总时长。启用监听前已开始的任务不会回放，建议在发起新任务前启动应用。
-
-## 窗口和数据
-
-- 直接调用系统 API 和 Chrome App Mode，无需鼠标键盘模拟、辅助功能控制或截图。请求的初始窗口尺寸为 450 × 800，实际大小由 Chrome 和显示器决定。
-- 浏览器配置保存在 `~/Library/Application Support/AsyncFish/Chrome`。首次使用可能需要在这里单独登录抖音。登录状态、缓存和网站数据会保留。要清理时，先退出应用，再移除这个专用目录。
-- 任务结束时退出 AsyncFish 启动的整个专用 Chrome 进程。请勿在这个实例里开其他需要保留的页面。日常 Chrome 使用不同的用户目录，AsyncFish 不按应用名称批量关闭浏览器。
-- 只在本机处理 Codex 日志，应用不向抖音传入对话、项目路径或代码。联网访问由 Chrome 完成。网页是否登录、能否播放、是否出现验证由网站和浏览器决定。
-
-## 工作原理
-
-1. [CodexMonitor](Sources/AsyncFish/CodexMonitor.swift) 监听 `~/.codex/sessions` 下的文件变化。若进程配置了 `CODEX_HOME`，则从其 `sessions` 子目录读取。
-2. [RolloutReader](Sources/AsyncFish/RolloutReader.swift) 对已有文件从末尾开始，按完整 JSONL 行解析任务事件。只接收用户触发的顶层任务，忽略自动化心跳和子任务。
-3. [SessionManager](Sources/AsyncFish/SessionManager.swift) 用日志路径和 `turn_id` 匹配开始与结束。先触发的会话拥有窗口，其他并发会话不会接管，结束后也不补开。
-4. [BreakController](Sources/AsyncFish/BreakController.swift) 管理计时、手动关窗和焦点。[DouyinController](Sources/AsyncFish/DouyinController.swift) 启动并持有专用浏览器进程。[AsyncFishApp](Sources/AsyncFish/AsyncFishApp.swift) 负责菜单栏和设置。
-
-### 兼容范围
-
-已核对 Codex Desktop 内置 CLI 0.177.4 的本地日志格式。依赖 `task_started` 的 `turn_attribution.turn_trigger` 和结束事件 `task_complete`、`turn_aborted` 或 `task_failed`。若客户端升级后字段改变，可能无法触发。桌面端退出时也会结束摸鱼。
-
-等待用户批准操作尚无稳定的独立事件。遇到审批等待、日志丢失或任务卡住时，可以点击菜单中的「关闭本次抖音」。若提示无法读取日志，请先确认 Codex 已在本机运行过任务，然后点击「重新连接 Codex 日志」。
-
-## 验证
-
-```bash
-./test.sh
+```mermaid
+flowchart TD
+    A[Codex 本机 JSONL 日志] --> B[CodexMonitor + RolloutReader]
+    B -->|用户发起的任务事件| C[SessionManager]
+    C -->|任务归属与阶段| D[BreakController]
+    D -->|延迟、前台检查、退出| E[DouyinController]
+    E --> F[独立 Chrome 抖音窗口]
+    B -->|并行任务状态| G[WorkClock]
+    D -->|实际窗口状态| G
+    H[开始上班 / 愉快下班] --> G
+    G --> I[菜单栏与工时统计]
+    G --> J[本地 shifts.json]
 ```
 
-默认测试使用临时日志，不会打开 Chrome。要验证真实窗口，请确保 Codex 桌面端正在运行，再执行以下命令。测试会用临时浏览器配置打开抖音，检查无关任务不会关窗、匹配的任务会关闭专用进程，以及原有 Chrome 进程仍然运行。
+### 任务和窗口如何配对
+
+- [CodexMonitor](Sources/AsyncFish/CodexMonitor.swift) 监听 `~/.codex/sessions`，也支持 `CODEX_HOME`。FSEvents 负责发现文件变动，每 0.5 秒补查已知文件的长度和文件号，避免错过 Codex 保持文件打开时的追加写入。[RolloutReader](Sources/AsyncFish/RolloutReader.swift) 从文件末尾增量解析完整事件行。
+- [SessionManager](Sources/AsyncFish/SessionManager.swift) 按日志文件和 `turn_id` 配对。第一个触发的会话拥有窗口，其他会话结束时不会误关它。自动化心跳和子任务不触发开窗。
+- [BreakController](Sources/AsyncFish/BreakController.swift) 负责延迟、焦点和关窗。[DouyinController](Sources/AsyncFish/DouyinController.swift) 直接启动 Chrome App Mode，请求 450 × 800 的初始窗口，检查进程和窗口状态，无需模拟鼠标键盘、截图或辅助功能控制。
+- [WorkClock](Sources/AsyncFish/WorkClock.swift) 分别记录实际开窗时间和所有受跟踪任务均停止的时间。[WorkMenu](Sources/AsyncFish/WorkMenu.swift) 与 [TimeViews](Sources/AsyncFish/TimeViews.swift) 显示班次和项目汇总。
+
+### 数据与兼容性
+
+工时写入 `~/Library/Application Support/AsyncFish/shifts.json`，只保存项目名、班次编号、时间和时长。状态切换时保存，上班期间另每 30 秒保存一次。应用退出期间只计入未结束班次的总时长。
+
+专用 Chrome 配置保存在 `~/Library/Application Support/AsyncFish/Chrome`，保留登录和缓存。任务结束时会退出整个专用实例，请勿在其中打开需要长期保留的页面。日常 Chrome 使用其他配置目录。AsyncFish 在本地处理日志，不会把对话、代码或项目路径传给抖音。
+
+已核对 Codex Desktop 内置 CLI 0.177.4 的日志格式。依赖 `task_started` 的 `turn_attribution.turn_trigger` 和结束事件 `task_complete`、`turn_aborted` 或 `task_failed`。客户端升级可能改变这些字段。等待用户审批时还没有稳定的独立事件，可以手动点「关闭本次抖音」。
+
+### 本地验证
 
 ```bash
-ASYNCFISH_LIVE=1 ./test.sh --filter liveChromeRoundTrip
+# 临时日志和工时测试，不打开浏览器
+./test.sh
+
+# 使用临时配置打开真实抖音窗口，需要 Codex 桌面端在运行
+ASYNCFISH_LIVE=1 ./test.sh -c release
 ```
