@@ -13,11 +13,18 @@ func liveChromeRoundTrip() async throws {
     try FileManager.default.createDirectory(at: sessions, withIntermediateDirectories: true)
     let browser = DouyinController(profile: root.appendingPathComponent("Chrome"))
     let controller = BreakController(browser: browser)
+    let clock = WorkClock(file: root.appendingPathComponent("test-shifts.json"))
+    clock.setConnected(true)
+    clock.start()
+    controller.onWindowChange = { open in clock.setWindowOpen(open) }
     controller.foregroundOnly = false
     controller.delay = 1
     let monitor = CodexMonitor(root: sessions) { update in
         if case .events(let events) = update {
-            DispatchQueue.main.async { controller.receive(events) }
+            DispatchQueue.main.async {
+                clock.receive(events)
+                controller.receive(events)
+            }
         }
     }
     try monitor.start()
@@ -44,6 +51,13 @@ func liveChromeRoundTrip() async throws {
         try await waitUntil { NSWorkspace.shared.frontmostApplication?.bundleIdentifier == BreakController.codexID }
     }
     #expect(oldBrowsers.allSatisfy { !$0.isTerminated })
+    try await Task.sleep(for: .milliseconds(500))
+    clock.finish()
+    let result = try #require(clock.history.first?.times)
+    print("临时班次（秒） 总计 \(result.total)，抖音 \(result.fishing)，工作 \(result.working)")
+    #expect(result.fishing > 1)
+    #expect(result.working >= 0.45)
+    #expect(result.total - result.fishing - result.working >= 0.95)
 }
 
 @MainActor

@@ -10,6 +10,7 @@ final class BreakController {
     private var returnTo: NSRunningApplication?
     private(set) var message: String? { didSet { onChange?() } }
     var onChange: (() -> Void)?
+    var onWindowChange: ((Bool) -> Void)?
     var delay = 5
     var foregroundOnly = true
     var phase: SessionManager.Phase { manager.phase }
@@ -62,6 +63,7 @@ final class BreakController {
         sessionTask?.cancel()
         sessionTask = nil
         let shouldReturn = restoreFocus && browser.isFrontmost
+        onWindowChange?(false)
         browser.close()
         if shouldReturn { returnTo?.activate(options: []) }
         returnTo = nil
@@ -94,6 +96,7 @@ final class BreakController {
                 return
             }
             let visible = browser.hasWindow()
+            if let visible { onWindowChange?(visible) }
             if visible == true {
                 missing = 0
                 if appeared == nil {
