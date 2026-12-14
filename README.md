@@ -1,4 +1,4 @@
-<p align="center"><img src="AsyncFish.png" width="240" alt="躺椅上刷手机的咸鱼和屏幕里写代码的 Agent"></p>
+<p align="center"><img src="AsyncFish.png" width="640" alt="程序员靠在椅子上刷 TikTok，电脑里的 Agent 一边敲代码，一边拍 Bug、处理报错"></p>
 <h1 align="center">AsyncFish · 异步摸鱼</h1>
 <p align="center"><strong>Agent 开工，我摸鱼。Agent 收工，我上班。</strong></p>
 
