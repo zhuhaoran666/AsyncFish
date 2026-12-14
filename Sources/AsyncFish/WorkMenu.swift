@@ -1,10 +1,13 @@
 import AppKit
 import SwiftUI
 
-@MainActor
+@MainActor @Observable
 final class WorkMenu: NSObject {
     let clock: WorkClock
     var onShiftChange: (() -> Void)?
+    var onPreview: (() -> Void)?
+    var previewTitle = "试开抖音 10 秒"
+    var status = "等待下一轮 Codex 任务"
     private let shift = NSMenuItem()
     private let projects = NSMenuItem()
     private let warning = NSMenuItem()
@@ -62,7 +65,7 @@ final class WorkMenu: NSObject {
         refresh()
     }
 
-    @objc private func newProject() {
+    @objc func newProject() {
         let alert = NSAlert()
         alert.messageText = "新建项目"
         alert.informativeText = "输入项目名称。相同名称的工时会合并统计。"
@@ -80,11 +83,11 @@ final class WorkMenu: NSObject {
 
     @objc func showHistory() {
         if window == nil {
-            let history = NSWindow(contentViewController: NSHostingController(rootView: HistoryView(clock: clock)))
+            let history = NSWindow(contentViewController: NSHostingController(rootView: HistoryView(clock: clock, controls: self)))
             history.title = "AsyncFish · 工时统计"
             history.styleMask = [.titled, .closable, .miniaturizable, .resizable]
             history.isReleasedWhenClosed = false
-            history.setContentSize(NSSize(width: 640, height: 540))
+            history.setContentSize(NSSize(width: 660, height: 565))
             history.center()
             window = history
         }

@@ -79,10 +79,35 @@ struct MenuClock: View {
 
 struct HistoryView: View {
     let clock: WorkClock
+    var controls: WorkMenu?
     @State private var project: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
+            if let controls {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Menu {
+                            ForEach(clock.projects, id: \.self) { name in
+                                Button(name) { clock.selectProject(name); controls.refresh() }
+                            }
+                            Divider()
+                            Button("新建项目…") { controls.newProject() }
+                        } label: {
+                            Label(clock.project, systemImage: "folder").lineLimit(1)
+                        }.fixedSize().frame(maxWidth: 210, alignment: .leading).clipped()
+                            .disabled(clock.running || clock.readFailed)
+                        Text(controls.status).font(.caption).lineLimit(1).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button(controls.previewTitle) { controls.onPreview?() }
+                    Button(clock.running ? "愉快下班" : "开始上班") {
+                        project = nil
+                        controls.toggleShift()
+                    }.buttonStyle(.borderedProminent).disabled(clock.readFailed)
+                }.controlSize(.large)
+                Divider()
+            }
             HStack {
                 Text("工时统计").font(.title2.bold())
                 Spacer()
@@ -99,7 +124,7 @@ struct HistoryView: View {
                     TimeCard(title: "累计时长 · \(shifts.count) 次上班", times: total, running: shifts.first.map { $0.end == nil } ?? false)
                     if shifts.isEmpty {
                         ContentUnavailableView("暂无记录", systemImage: "clock",
-                            description: Text("在菜单栏点「开始上班」后，这里会记录每次上班的时长。"))
+                            description: Text("点击「开始上班」开始计时，或用「试开抖音 10 秒」检查窗口。"))
                     } else {
                         HStack {
                             Text("项目 / 起止时间")
@@ -124,6 +149,7 @@ struct HistoryView: View {
         }
         .padding(22)
         .frame(minWidth: 590, minHeight: 480)
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 
     private func shiftRow(_ shift: Shift) -> some View {

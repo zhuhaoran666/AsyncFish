@@ -12,6 +12,7 @@ final class CodexMonitor: @unchecked Sendable {
     private let handler: @Sendable (Update) -> Void
     private var reader: RolloutReader
     private var stream: FSEventStreamRef?
+    private var appendTimer: DispatchSourceTimer?
 
     init(root: URL, handler: @escaping @Sendable (Update) -> Void) {
         reader = RolloutReader(root: root)
@@ -48,12 +49,30 @@ final class CodexMonitor: @unchecked Sendable {
                 throw CocoaError(.fileReadUnknown)
             }
             stream = newStream
+            let timer = DispatchSource.makeTimerSource(queue: queue)
+            timer.schedule(deadline: .now() + .milliseconds(500), repeating: .milliseconds(500),
+                           leeway: .milliseconds(70))
+            var tick = 0
+            timer.setEventHandler { [weak self] in
+                guard let self else { return }
+                tick += 1
+                do {
+                    let events = try tick.isMultiple(of: 20) ? reader.scan(initial: false) : reader.checkAppends()
+                    if !events.isEmpty { handler(.events(events)) }
+                } catch {
+                    handler(.failed)
+                }
+            }
+            appendTimer = timer
+            timer.resume()
         }
     }
 
     func stop() {
         queue.sync {
             guard let stream else { return }
+            appendTimer?.cancel()
+            appendTimer = nil
             FSEventStreamStop(stream)
             FSEventStreamInvalidate(stream)
             FSEventStreamRelease(stream)

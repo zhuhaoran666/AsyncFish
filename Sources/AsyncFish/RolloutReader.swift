@@ -109,6 +109,19 @@ struct RolloutReader {
         return events
     }
 
+    // 长期开着的追加写入句柄可能直到 close 才触发 FSEvents。
+    // 先只读文件属性，有变化的文件再沿用同一游标增量读取。
+    mutating func checkAppends() throws -> [SessionEvent] {
+        var changed: [String] = []
+        for (path, cursor) in cursors {
+            var info = stat()
+            if lstat(path, &info) != 0 || info.st_ino != cursor.inode || info.st_size != cursor.offset {
+                changed.append(path)
+            }
+        }
+        return try changed.flatMap { try update($0) }
+    }
+
     mutating func update(_ path: String, initial: Bool = false) throws -> [SessionEvent] {
         guard path.hasSuffix(".jsonl"), path.hasPrefix(root.path + "/") else { return [] }
         let attrs: [FileAttributeKey: Any]

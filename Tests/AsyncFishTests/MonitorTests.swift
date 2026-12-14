@@ -118,3 +118,32 @@ func waitUntil(seconds: Int = 5, _ ready: () -> Bool) async throws {
     defer { monitor.stop() }
     #expect(throws: (any Error).self) { try monitor.start() }
 }
+
+@MainActor
+@Test func followsExistingFileWhileCodexKeepsWriterOpen() async throws {
+    let root = try makeDirectory()
+    defer { try? FileManager.default.removeItem(at: root) }
+    let file = root.appendingPathComponent("rollout-existing.jsonl")
+    try Data("history\n".utf8).write(to: file)
+    let writer = try FileHandle(forWritingTo: file)
+    defer { try? writer.close() }
+    try writer.seekToEnd()
+    try writer.write(contentsOf: Data("existing open writer\n".utf8))
+    let (stream, continuation) = AsyncStream<CodexMonitor.Update>.makeStream()
+    let monitor = CodexMonitor(root: root) { continuation.yield($0) }
+    try monitor.start()
+    defer { monitor.stop(); continuation.finish() }
+    var received: [SessionEvent] = []
+    let task = Task {
+        for await update in stream {
+            if case .events(let items) = update { received += items }
+        }
+    }
+    defer { task.cancel() }
+    let turn = Turn(file: file.path, id: "1")
+    try await Task.sleep(for: .milliseconds(450))
+    try writer.write(contentsOf: Data(event("task_started").utf8))
+    try await waitUntil(seconds: 2) { received == [.started(turn)] }
+    try writer.write(contentsOf: Data(event("task_complete").utf8))
+    try await waitUntil(seconds: 2) { received == [.started(turn), .ended(turn)] }
+}

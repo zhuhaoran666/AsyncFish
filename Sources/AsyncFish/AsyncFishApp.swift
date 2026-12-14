@@ -36,6 +36,7 @@ final class AsyncFishApp: NSObject, NSApplicationDelegate {
         controller.delay = defaults.integer(forKey: "delay")
         controller.foregroundOnly = defaults.bool(forKey: "foregroundOnly")
         workMenu = WorkMenu(clock: WorkClock(file: support.appendingPathComponent("AsyncFish/shifts.json")))
+        workMenu.onPreview = { [weak self] in self?.previewOrEnd() }
         workMenu.onShiftChange = { [weak self] in self?.syncMonitoring() }
         controller.onWindowChange = { [weak self] open in self?.clock.setWindowOpen(open) }
         buildMenu()
@@ -50,6 +51,12 @@ final class AsyncFishApp: NSObject, NSApplicationDelegate {
                           userInfo: nil, repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         restartMonitor()
+        workMenu.showHistory()
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        workMenu?.showHistory()
+        return false
     }
 
     @objc private func checkpoint(_ timer: Timer) {
@@ -175,6 +182,8 @@ final class AsyncFishApp: NSObject, NSApplicationDelegate {
             status.title = controller.previewing ? "试用中 · 10 秒后关闭" : "摸鱼中 · 等待任务结束"
             action.title = "关闭本次抖音"
         }
+        workMenu.previewTitle = action.title
+        workMenu.status = status.title
         item.button?.image = NSImage(systemSymbolName: symbol, accessibilityDescription: "AsyncFish")
         item.button?.toolTip = "AsyncFish · " + (clock.running ? "计时中 · " : "") + status.title
     }
